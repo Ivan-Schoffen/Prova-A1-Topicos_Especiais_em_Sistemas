@@ -3,7 +3,19 @@ using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDataContext>();
+
+builder.Services.AddCors(options =>
+    options.AddPolicy("Acesso Total", 
+        configs => configs
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod())
+);
+
 var app = builder.Build();
+
+int maisEmprestado = 0;
+int idmaisEmprestado = 0;
 
 //POST: /api/livro/popular
 app.MapPost("/api/livro/popular", (AppDataContext ctx) =>
@@ -78,6 +90,14 @@ app.MapPut("/api/livro/emprestar/{id}", ([FromRoute] int id, [FromServices] AppD
         if (resultado.EstaDisponivel == true)
         {
             resultado.EstaDisponivel = false;
+            resultado.Xemprestado++;
+
+            if(resultado.Xemprestado > 0)
+            {
+                idmaisEmprestado = resultado.Id;
+                maisEmprestado = resultado.Xemprestado;
+            }
+
             ctx.Livros.Update(resultado);
             ctx.SaveChanges();
             return Results.Ok("Livro Emprestado");
@@ -129,5 +149,14 @@ app.MapGet("/api/livro/emprestados",
     }
     return Results.NotFound("Lista de livros vazia!");
 });
+
+//GET: /api/livro/maisemprestado
+app.MapGet("/api/livro/maisemprestado", ([FromServices] AppDataContext ctx) =>
+{
+    
+});
+
+
+app.UseCors("Acesso Total");
 
 app.Run();
